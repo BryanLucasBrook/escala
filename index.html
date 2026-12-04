@@ -141,7 +141,22 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
 .cell .h { font-family: var(--mono); font-size: 11px; opacity: .85; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .cell.empty { background: transparent; }
 .cell.work { border-top: 4px solid var(--grp); padding-top: 4px; }
-.cell.is-today { box-shadow: 0 0 0 3px var(--today); }
+button.cell { border: 0; margin: 0; font: inherit; color: inherit; text-align: left; width: 100%; -webkit-tap-highlight-color: transparent; }
+.cell.is-today { outline: 2px dashed var(--muted); outline-offset: 1px; }
+.cell.is-sel { outline: 0; box-shadow: 0 0 0 3px var(--today); }
+/* pop-up do dia: horário de todas as equipes */
+.daypop { position: absolute; z-index: 30; width: 260px; max-width: calc(100vw - 24px); background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px 12px; box-shadow: 0 10px 28px var(--shadow); }
+.daypop .top { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+.daypop .ttl { font-family: var(--display); font-weight: 700; font-size: 18px; line-height: 1.1; }
+.daypop .ttl::first-letter { text-transform: uppercase; }
+.daypop .x { width: 30px; height: 30px; border-radius: 50%; border: 1px solid var(--line); background: var(--surface); font-size: 17px; line-height: 1; padding: 0; flex: none; }
+.daypop ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 5px; }
+.daypop li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 8px; border-radius: 8px; padding: 4px 8px 4px 4px; }
+.daypop li .chip { min-width: 26px; height: 26px; font-size: 15px; }
+.daypop li .nm { font-family: var(--display); font-weight: 600; font-size: 16px; }
+.daypop li .hh { font-family: var(--mono); font-size: 12px; }
+.daypop li.me { box-shadow: inset 0 0 0 2px var(--fg); }
+.daypop .you { margin-left: 4px; vertical-align: 1px; }
 .cell.sh-F .s { font-weight: 500; }
 @media (max-width: 560px) { .cell { min-height: 58px; padding: 5px; } .cell .h { display: none; } .cell .d { font-size: 17px; } .cell .s { font-size: 13px; } .wk { gap: 4px; } }
 .summary { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }
@@ -722,6 +737,8 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
     group: GROUPS.includes(store.get("group", "A")) ? store.get("group", "A") : "A",
     mode: store.get("homeMode", "troca") === "cal" ? "cal" : "troca",
     cursor: todayT,
+    // Dia marcado no calendário: começa em hoje e muda quando se toca num dia.
+    sel: todayT,
     exporting: false
   };
 
@@ -764,7 +781,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
   function stepMonth(dir) { const [y, m] = parts(state.cursor); state.cursor = utc(y, m + dir, 1); render(); }
   $("prev").addEventListener("click", () => stepMonth(-1));
   $("next").addEventListener("click", () => stepMonth(1));
-  $("gotoday").addEventListener("click", () => { state.cursor = todayT; render(); });
+  $("gotoday").addEventListener("click", () => { state.cursor = todayT; state.sel = todayT; render(); });
 
   function nextOff(g, t) {
     for (let i = 1; i <= 40; i++) if (shiftOf(g, t + i * DAY) === "F") return t + i * DAY;
@@ -892,9 +909,16 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
     for (let d = 1; d <= nd; d++) {
       const t = utc(y, m, d), s = shiftOf(g, t), S = SHIFTS[s];
       if (cnt[s] != null) cnt[s]++;
-      const c = el("div", "cell sh-" + s + (SPANS.some(x => x[0] === s) ? " work" : "") + (t === todayT ? " is-today" : ""),
+      const c = el("button", "cell sh-" + s + (SPANS.some(x => x[0] === s) ? " work" : "") + (t === todayT ? " is-today" : "") + (t === state.sel ? " is-sel" : ""),
         '<span class="d">' + d + '</span><span><span class="s">' + S.name + "</span>" + (S.short ? '<br><span class="h">' + S.short + "</span>" : "") + "</span>");
-      c.setAttribute("aria-label", d + " de " + MONTHS[m] + ": " + S.name + (S.time ? ", " + S.time : ""));
+      c.type = "button"; c.dataset.t = t;
+      c.setAttribute("aria-pressed", String(t === state.sel));
+      c.setAttribute("aria-label", d + " de " + MONTHS[m] + ": " + S.name + (S.time ? ", " + S.time : "") + ". Ver horário das outras equipes");
+      c.addEventListener("click", () => {
+        state.sel = t; renderMonth();
+        const nc = $("month").querySelector('[data-t="' + t + '"]');
+        if (nc) { nc.focus(); openDayPop(t, nc); }
+      });
       grid.appendChild(c);
     }
     wrap.appendChild(grid);
@@ -904,6 +928,60 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
     wrap.appendChild(sum);
     box.appendChild(wrap);
   }
+
+  // ---------- pop-up do dia: horário de todas as equipes ----------
+  let pop = null, popOpener = null;
+  function closeDayPop(refocus) {
+    if (!pop) return;
+    pop.remove(); pop = null;
+    if (refocus && popOpener && document.body.contains(popOpener)) popOpener.focus();
+    popOpener = null;
+  }
+  function openDayPop(t, anchor) {
+    closeDayPop(false);
+    const g = state.group, [, m, d, w] = parts(t);
+    const p = el("div", "daypop");
+    p.setAttribute("role", "dialog"); p.setAttribute("aria-label", "Equipes em " + fmtDate(t));
+    const top = el("div", "top");
+    const k = Math.round((t - todayT) / DAY);
+    top.appendChild(el("div", "ttl", (k === 0 ? "Hoje · " : k === 1 ? "Amanhã · " : k === -1 ? "Ontem · " : "") + WD[w].toLowerCase() + ", " + d + " de " + MONTHS[m]));
+    const x = el("button", "x", "×"); x.type = "button"; x.setAttribute("aria-label", "Fechar");
+    x.addEventListener("click", () => closeDayPop(true));
+    top.appendChild(x);
+    p.appendChild(top);
+    if (t < VALID_FROM) {
+      p.appendChild(el("p", "note", "Sem escala para esta data."));
+    } else {
+      // Na ordem do dia na fábrica: noite, manhã, tarde, e depois quem está de folga.
+      const rows = [];
+      ["N", "M", "T"].forEach(sh => GROUPS.filter(y => shiftOf(y, t) === sh).forEach(y => rows.push([y, sh])));
+      GROUPS.filter(y => shiftOf(y, t) === "F").forEach(y => rows.push([y, "F"]));
+      const ul = el("ul");
+      rows.forEach(([y, sh]) => {
+        const li = el("li", "sh-" + sh + (y === g ? " me" : ""),
+          chipFor(y) + '<span class="nm">' + SHIFTS[sh].name + (y === g ? '<span class="you">você</span>' : "") + "</span>" +
+          '<span class="hh">' + (SHIFTS[sh].short || "") + "</span>");
+        li.setAttribute("aria-label", "Grupo " + y + ": " + SHIFTS[sh].name + (SHIFTS[sh].time ? ", " + SHIFTS[sh].time : ""));
+        ul.appendChild(li);
+      });
+      p.appendChild(ul);
+    }
+    document.body.appendChild(p);
+    pop = p; popOpener = anchor;
+    // Abre embaixo do dia; se não couber na tela, abre em cima.
+    const r = anchor.getBoundingClientRect(), pw = p.offsetWidth, ph = p.offsetHeight, vw = document.documentElement.clientWidth, gap = 8;
+    let left = r.left + r.width / 2 - pw / 2;
+    left = Math.max(12, Math.min(left, vw - pw - 12));
+    let topY = r.bottom + gap;
+    if (topY + ph > window.innerHeight - 12 && r.top - gap - ph >= 12) topY = r.top - gap - ph;
+    p.style.left = (left + window.scrollX) + "px";
+    p.style.top = (topY + window.scrollY) + "px";
+  }
+  document.addEventListener("click", e => { if (pop && e.target.isConnected && !e.target.closest(".daypop") && !e.target.closest("#month .cell")) closeDayPop(false); });
+  document.addEventListener("keydown", e => { if (pop && e.key === "Escape") closeDayPop(true); });
+  // No iPhone a barra do Safari muda a altura ao rolar; só fecha se a largura mudar (girar a tela).
+  let lastW = window.innerWidth;
+  window.addEventListener("resize", () => { if (window.innerWidth !== lastW) { lastW = window.innerWidth; closeDayPop(false); } });
 
   // ---------- exportação em PDF ----------
   const iso = t => new Date(t).toISOString().slice(0, 10);
@@ -1144,6 +1222,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
   }
 
   function render() {
+    closeDayPop(false);
     buildMenu();
     $("curgroup").textContent = "grupo " + state.group;
     document.querySelectorAll("[data-mode]").forEach(b => b.setAttribute("aria-pressed", String(!state.exporting && b.dataset.mode === state.mode)));
@@ -1157,8 +1236,8 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
   render();
   setInterval(() => {
     const t = localToday(), changed = t !== todayT;
-    if (changed) { if (state.cursor === todayT) state.cursor = t; todayT = t; }
-    if (ddMenu.hidden && !state.exporting && (changed || state.mode === "troca")) render();
+    if (changed) { if (state.cursor === todayT) state.cursor = t; if (state.sel === todayT) state.sel = t; todayT = t; }
+    if (ddMenu.hidden && !state.exporting && !pop && (changed || state.mode === "troca")) render();
   }, 30000);
 })();
 </script>
