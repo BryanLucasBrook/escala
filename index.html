@@ -205,7 +205,7 @@ footer { color: var(--muted); font-size: 13px; }
 <div class="wrap">
   <header>
     <h1>Escala de Turnos</h1>
-    <div class="sub">Revezamento 7x5 7x5 7x4 · grupos A a E</div>
+    <div class="sub">Revezamento 7x5 7x5 7x4 · Letra A a E</div>
   </header>
 
   <div class="modebar">
@@ -272,7 +272,7 @@ footer { color: var(--muted); font-size: 13px; }
         </div>
       </fieldset>
       <fieldset class="field">
-        <legend class="label">Dias que vão para o PDF</legend>
+        <legend class="label">Filtro</legend>
         <div class="pills">
           <button type="button" class="pill" data-sel="all">Todos</button>
           <button type="button" class="pill" data-sel="work">Só trabalhados</button>
@@ -282,6 +282,12 @@ footer { color: var(--muted); font-size: 13px; }
         <div class="wdays" id="exp-wdays" role="group" aria-label="Dias da semana"></div>
         <p class="hint">Toque num dia da semana para marcar ou desmarcar todos eles. Toque num dia do calendário abaixo para escolher só ele.</p>
         <div class="minis" id="exp-minis"></div>
+        <div class="legend" aria-hidden="true">
+          <span><i class="dot sh-M"></i>Manhã 08h05–16h35</span>
+          <span><i class="dot sh-T"></i>Tarde 16h20–00h25</span>
+          <span><i class="dot sh-N"></i>Noite 00h10–08h20</span>
+          <span><i class="dot sh-F"></i>Folga</span>
+        </div>
       </fieldset>
       <div class="preview" id="exp-preview"></div>
       <button type="button" class="go" id="exp-go">Gerar PDF</button>
@@ -289,7 +295,6 @@ footer { color: var(--muted); font-size: 13px; }
     </div>
   </section>
 
-  <footer>Rotação tirada da Escala de Reversamento 2023 (válida a partir de 2 de março de 2023) e projetada para os anos seguintes no mesmo ciclo de 35 dias. Se a empresa mudar a escala, os dias calculados deixam de valer.</footer>
 </div>
 
 <script>
