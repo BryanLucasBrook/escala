@@ -221,8 +221,8 @@ footer { color: var(--muted); font-size: 13px; }
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11"/><path d="m7 10 5 5 5-5"/><path d="M5 19h14"/></svg>
       </button>
       <div class="dd" id="dd">
-        <button type="button" class="burger" id="dd-btn" aria-haspopup="listbox" aria-expanded="false" aria-controls="dd-menu" aria-label="Escolher grupo"><i></i><i></i><i></i></button>
-        <div class="dd-menu" id="dd-menu" role="listbox" aria-label="Meu grupo" hidden></div>
+        <button type="button" class="burger" id="dd-btn" aria-haspopup="listbox" aria-expanded="false" aria-controls="dd-menu" aria-label="Escolher letra"><i></i><i></i><i></i></button>
+        <div class="dd-menu" id="dd-menu" role="listbox" aria-label="Minha letra" hidden></div>
       </div>
     </div>
   </div>
@@ -254,7 +254,7 @@ footer { color: var(--muted); font-size: 13px; }
     </div>
     <div class="panel">
       <fieldset class="field">
-        <legend class="label">Grupo</legend>
+        <legend class="label">Letra</legend>
         <div class="pills" id="exp-groups"></div>
       </fieldset>
       <fieldset class="field">
@@ -762,10 +762,10 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
   }
   function buildMenu() {
     ddMenu.innerHTML = "";
-    ddMenu.appendChild(el("div", "label", "Meu grupo"));
+    ddMenu.appendChild(el("div", "label", "Minha letra"));
     GROUPS.forEach(g => {
       const s = shiftOf(g, todayT);
-      const b = el("button", null, chipFor(g) + "<span>Grupo " + g + '</span><span class="tag sh-' + s + '">' + SHIFTS[s].name + "</span>");
+      const b = el("button", null, chipFor(g) + "<span>Letra " + g + '</span><span class="tag sh-' + s + '">' + SHIFTS[s].name + "</span>");
       b.type = "button"; b.id = "g-" + g; b.setAttribute("role", "option"); b.setAttribute("aria-selected", String(g === state.group));
       b.addEventListener("click", () => { state.group = g; ex.group = g; store.set("group", g); openMenu(false); ddBtn.focus(); render(); });
       ddMenu.appendChild(b);
@@ -833,7 +833,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
     const mid = el("div");
     const title = { prev: "Turno anterior", mine: live ? "Agora " + hm(nowMin) : "Seu turno", next: "Próximo turno" }[kind];
     mid.appendChild(el("div", "label", title + " · " + SHIFTS[inst.s].name + (live && kind === "mine" ? "" : " · " + whenTxt(inst.day))));
-    mid.appendChild(el("div", "big", "Grupo " + g + (me ? '<span class="you">você</span>' : "")));
+    mid.appendChild(el("div", "big", "Letra " + g + (me ? '<span class="you">você</span>' : "")));
     mid.appendChild(el("div", "mono hrs", hm(inst.start) + " às " + hm(inst.end)));
     c.appendChild(mid);
     const lines = [timing(inst, nowMin)];
@@ -861,7 +861,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
     const mid = el("div");
     const title = { prev: "Turno anterior", mine: "Seu dia", next: "Próximo turno" }[kind];
     mid.appendChild(el("div", "label", title + " · Folga · hoje"));
-    mid.appendChild(el("div", "big", "Grupo " + (g || "–") + (me ? '<span class="you">você</span>' : "")));
+    mid.appendChild(el("div", "big", "Letra " + (g || "–") + (me ? '<span class="you">você</span>' : "")));
     mid.appendChild(el("div", "hrs", "De folga hoje"));
     c.appendChild(mid);
     const lines = [];
@@ -966,7 +966,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
         const li = el("li", "sh-" + sh + (y === g ? " me" : ""),
           chipFor(y) + '<span class="nm">' + SHIFTS[sh].name + (y === g ? '<span class="you">você</span>' : "") + "</span>" +
           '<span class="hh">' + (SHIFTS[sh].short || "") + "</span>");
-        li.setAttribute("aria-label", "Grupo " + y + ": " + SHIFTS[sh].name + (SHIFTS[sh].time ? ", " + SHIFTS[sh].time : ""));
+        li.setAttribute("aria-label", "Letra " + y + ": " + SHIFTS[sh].name + (SHIFTS[sh].time ? ", " + SHIFTS[sh].time : ""));
         ul.appendChild(li);
       });
       p.appendChild(ul);
@@ -1053,7 +1053,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
     GROUPS.forEach(g => {
       const b = el("button", "gpick", g);
       b.type = "button"; b.style.background = "var(--g" + g + ")"; b.style.color = "var(--g" + g + "-ink)";
-      b.setAttribute("aria-pressed", String(g === ex.group)); b.setAttribute("aria-label", "Grupo " + g);
+      b.setAttribute("aria-pressed", String(g === ex.group)); b.setAttribute("aria-label", "Letra " + g);
       b.addEventListener("click", () => { ex.group = g; renderExport(); });
       gp.appendChild(b);
     });
@@ -1103,7 +1103,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
 
     if (!days.length) { pv.innerHTML = "A escala começa em 2 de março de 2023. Escolha um período a partir dessa data."; go.disabled = true; return; }
     const work = chosen.filter(t => shiftOf(ex.group, t) !== "F").length;
-    pv.innerHTML = "Grupo <b>" + ex.group + "</b> · de <b>" + longDate(days[0]) + "</b> a <b>" + longDate(days[days.length - 1]) + "</b><br>" +
+    pv.innerHTML = "Letra <b>" + ex.group + "</b> · de <b>" + longDate(days[0]) + "</b> a <b>" + longDate(days[days.length - 1]) + "</b><br>" +
       (all ? "Todos os " + days.length + " dias" : "<b>" + chosen.length + "</b> de " + days.length + " dias") + " vão para o PDF" +
       (chosen.length ? " (" + work + " trabalhados e " + (chosen.length - work) + " de folga)." : ". Escolha pelo menos um dia.");
     go.disabled = !chosen.length;
@@ -1127,7 +1127,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
     const ink = c => doc.setTextColor(c[0], c[1], c[2]);
     const font = (style, size) => { doc.setFont("helvetica", style); doc.setFontSize(size); };
     let y = 14;
-    const subtitle = "Grupo " + g + " · " + dmy(days[0]) + " a " + dmy(days[days.length - 1]);
+    const subtitle = "Letra " + g + " · " + dmy(days[0]) + " a " + dmy(days[days.length - 1]);
 
     function pageHeader(first) {
       fill(PC[g]); doc.rect(0, 0, W, 4, "F");
@@ -1135,7 +1135,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
       if (first) {
         fill(PC[g]); doc.roundedRect(L, y, 16, 16, 2, 2, "F");
         ink(INK[g]); font("bold", 20); doc.text(g, L + 8, y + 11.2, { align: "center" });
-        ink(PC.fg); font("bold", 18); doc.text("Escala de Turnos · Grupo " + g, L + 21, y + 6.5);
+        ink(PC.fg); font("bold", 18); doc.text("Escala de Turnos · Letra " + g, L + 21, y + 6.5);
         ink(PC.muted); font("normal", 10);
         const nPick = days.filter(isPicked).length;
         doc.text("De " + longDate(days[0]) + " a " + longDate(days[days.length - 1]) + (nPick < days.length ? " · " + nPick + (nPick > 1 ? " dias escolhidos" : " dia escolhido") : ""), L + 21, y + 12.5);
@@ -1205,7 +1205,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
     if (!window.jspdf) { st.className = "status err"; st.textContent = "Não consegui carregar o gerador de PDF. Confira a internet e tente de novo."; return; }
     go.disabled = true; st.textContent = "Gerando o PDF…";
     const days = rangeDays();
-    const filename = "escala-grupo-" + ex.group + "-" + iso(days[0]) + "-a-" + iso(days[days.length - 1]) + ".pdf";
+    const filename = "escala-letra-" + ex.group + "-" + iso(days[0]) + "-a-" + iso(days[days.length - 1]) + ".pdf";
     try {
       const blob = buildPdf().output("blob");
       window.__lastPdf = blob;
@@ -1229,7 +1229,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
   function render() {
     closeDayPop(false);
     buildMenu();
-    $("curgroup").textContent = "grupo " + state.group;
+    $("curgroup").textContent = "letra " + state.group;
     document.querySelectorAll("[data-mode]").forEach(b => b.setAttribute("aria-pressed", String(!state.exporting && b.dataset.mode === state.mode)));
     $("exp-btn").setAttribute("aria-pressed", String(state.exporting));
     $("troca").hidden = state.exporting || state.mode !== "troca";
